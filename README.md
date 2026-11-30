@@ -1,14 +1,13 @@
 # Ghost Admin
 
-Jeu 2D en pixel art, en réseau local, dans l'esprit d'Among Us. Quatre joueurs travaillent dans un service
-informatique : trois **informaticiens** font des quêtes (des mini-jeux sur des bureaux), un **pirate** caché les
-sabote et peut lancer une attaque DDoS. Les joueurs votent pour éjecter un suspect.
-Une partie dure environ 5 minutes : briefing 40 s, 3 minutes de jeu, votes, résultat.
+Jeu 2D en pixel art, en réseau local, dans l'esprit d'Among Us. Quatre joueurs travaillent dans un service informatique : trois **informaticiens** réalisent des quêtes (des mini-jeux sur des bureaux), tandis qu'un **pirate** caché les sabote et peut lancer une attaque DDoS. Les joueurs votent pour éjecter un suspect. Une partie dure environ 5 minutes : briefing de 40 s, 3 minutes de jeu, votes et résultat.
 
-- **Projet** : CEJEF, Division technique, 2026
-- **Développeurs** : Meïssan, Lucas, Basile
-- **Personnages** : planches « Nuclear Leak » de Dani Maccari
-- **Documentation complète** : « Ghost Admin – Documentation technique » (doc partagé), à lire en complément de ce fichier
+| | |
+|---|---|
+| **Projet** | CEJEF, Division technique, 2026 |
+| **Développeurs** | Meïsson, Kabron, Brazil |
+| **Personnages** | Planches « Nuclear Leak » de Dani Maccari |
+| **Documentation** | [Wiki du projet](https://github.com/divtec-cejef/2026-TTI-PO-GhostAdmin/wiki) |
 
 ---
 
@@ -16,15 +15,15 @@ Une partie dure environ 5 minutes : briefing 40 s, 3 minutes de jeu, votes, rés
 
 1. [Technologies](#1-technologies)
 2. [Démarrage rapide](#2-démarrage-rapide)
-3. [Contenu de ce dossier](#3-contenu-de-ce-dossier)
+3. [Documentation](#3-documentation)
 4. [Scènes, prefabs et objets à configurer](#4-scènes-prefabs-et-objets-à-configurer)
 5. [Architecture réseau](#5-architecture-réseau)
-6. [Déroulement d'une partie dans le code](#6-déroulement-dune-partie-dans-le-code)
-7. [Les scripts](#7-les-scripts)
+6. [Déroulement d'une partie](#6-déroulement-dune-partie)
+7. [Scripts](#7-scripts)
 8. [Réglages principaux](#8-réglages-principaux)
 9. [Ressources](#9-ressources)
 10. [Étendre le jeu](#10-étendre-le-jeu)
-11. [Pièges et limites connues](#11-pièges-et-limites-connues)
+11. [Points d'attention et limites connues](#11-points-dattention-et-limites-connues)
 
 ---
 
@@ -32,50 +31,40 @@ Une partie dure environ 5 minutes : briefing 40 s, 3 minutes de jeu, votes, rés
 
 | Élément | Utilisation |
 |---|---|
-| Unity 6 | Moteur (2D, uGUI) |
-| C# | Tous les scripts |
+| Unity 6 | Moteur de jeu (2D, uGUI) |
+| C# | Ensemble des scripts |
 | Mirror | Réseau : `NetworkRoomManager`, `SyncVar`, `Command`, `TargetRpc`, `ClientRpc` |
 | Input System | Clavier et souris (`Keyboard.current`, `PlayerInput`, `InputSystemUIInputModule`) |
-| Cinemachine 3 | Caméra qui suit le joueur (`CinemachineCamera`) |
-| TextMeshPro | Tous les textes |
+| Cinemachine 3 | Caméra de suivi du joueur (`CinemachineCamera`) |
+| TextMeshPro | Affichage des textes |
 | Tilemaps | Sols et murs (champ de vision, minimap) |
 
 ## 2. Démarrage rapide
 
-1. Ouvre le projet dans Unity Hub avec la même version d'Unity 6 que le projet. Les paquets se réinstallent seuls.
-2. Les scripts sont déjà dans le projet. Le dossier `Scripts/` livré avec ce README est une **copie de référence**
-   rangée par modules, pour lire le code : ne la copie pas dans `Assets/` (classes en double, scripts « Missing »).
-3. **File → Build Profiles** : les scènes `MainMenu`, `Salon`, `Main`, dans cet ordre.
-4. Place les ressources (section 9).
-5. Lance la scène `MainMenu`, clique sur **Créer un salon**.
+1. Cloner le dépôt et ouvrir le projet dans Unity Hub avec la même version d'Unity 6. Les paquets se réinstallent automatiquement.
+2. Dans **File → Build Profiles**, vérifier la présence des scènes `MainMenu`, `Salon` et `Main`, dans cet ordre.
+3. Placer les ressources (voir [section 9](#9-ressources)).
+4. Lancer la scène `MainMenu`, puis cliquer sur **Créer un salon**.
 
-**Tester seul** : sur le NetworkManager, *Min Players* = 1 et *Durée Briefing* = 5. Avec un seul joueur il n'y a pas
-de pirate (mode test). Pour plusieurs joueurs sur un seul PC : un build lancé à côté de l'éditeur, ou ParrelSync.
+**Test sur un seul poste** : sur le NetworkManager, régler *Min Players* à 1 et *Durée Briefing* à 5 ; sur `MainMenuUI`, cocher *Hôte Joue Aussi*. Avec un seul joueur, aucun pirate n'est désigné (mode test). Pour tester à plusieurs sur un même poste, lancer un build à côté de l'éditeur ou utiliser ParrelSync.
 
-**Jouer pour de vrai** (5 PC sur le même réseau) :
+**Utilisation en conditions réelles** (5 postes sur le même réseau) :
 
-- PC hôte : *Créer un salon*. Son écran affiche l'adresse IP. Il ne joue pas : il fait tourner la partie et la regarde.
-- 4 PC joueurs : taper l'IP de l'hôte, *Rejoindre*, choisir une couleur, *PRÊT*. La partie démarre seule.
+- **Poste hôte** : *Créer un salon*. L'écran affiche l'adresse IP à communiquer aux joueurs. L'hôte ne joue pas : il fait tourner la partie et l'affiche en mode spectateur.
+- **4 postes joueurs** : saisir l'adresse IP de l'hôte, cliquer sur *Rejoindre*, choisir une couleur, puis *PRÊT*. La partie démarre automatiquement.
 
-## 3. Contenu de ce dossier
+## 3. Documentation
 
-```
-GhostAdmin_Code_Final/
-├── README.md
-└── Scripts/
-    ├── 1_Reseau_Salon/       menu, salon, NetworkManager, écran de l'hôte
-    ├── 2_Joueur/             tout ce qui est sur le prefab player1
-    ├── 3_Partie/             phases, chrono, votes, briefing
-    ├── 4_Carte/              bureaux, bouton rouge, routeur, évents
-    ├── 5_Quetes_MiniJeux/    ouverture des panneaux et les 4 mini-jeux
-    └── 6_HUD_Aide_Sons/      flèches, barre, minimap, DDoS, guide, sons
-```
+La documentation complète se trouve dans le [wiki du projet](https://github.com/divtec-cejef/2026-TTI-PO-GhostAdmin/wiki).
 
-46 scripts, environ 11 600 lignes. Les sous-dossiers servent seulement à s'y retrouver : Unity ne s'en sert pas.
-**Chaque fichier commence par un commentaire** qui dit où poser le script et ce qu'il fait : lis-le avant de modifier.
+| Page | Contenu |
+|---|---|
+| [Documentation technique](https://github.com/divtec-cejef/2026-TTI-PO-GhostAdmin/wiki/Documentation-technique) | Architecture, réseau, rôle de chaque script, réglages, extension du jeu |
+| [Installation des postes](https://github.com/divtec-cejef/2026-TTI-PO-GhostAdmin/wiki/Installation-des-postes) | Build Unity, installation sur les 5 postes, réglages Windows, test |
+| [Mise en place d'une partie](https://github.com/divtec-cejef/2026-TTI-PO-GhostAdmin/wiki/Mise-en-place-d-une-partie) | Lancement d'une partie le jour de l'événement, résolution des problèmes |
+| [Présentation du stand](https://github.com/divtec-cejef/2026-TTI-PO-GhostAdmin/wiki/Presentation-du-stand) | Présentation du projet aux visiteurs |
 
-Scripts obsolètes à supprimer s'ils traînent dans le projet : `DraggableFile`, `TrashDropZone` (remplacés par
-`FichierGlissable` et `CorbeilleZone`), `QuestFinish` (remplacé par `MissionBridge`).
+Le projet compte 46 scripts (environ 11 600 lignes). Chaque fichier commence par un commentaire qui indique où placer le script et quel est son rôle.
 
 ## 4. Scènes, prefabs et objets à configurer
 
@@ -84,8 +73,8 @@ Scripts obsolètes à supprimer s'ils traînent dans le projet : `DraggableFile`
 | Scène | Rôle Mirror | Contenu |
 |---|---|---|
 | `MainMenu` | Offline Scene | Objet **NetworkManager** (`GhostAdminNetworkManager` + transport), menu (`MainMenuUI`) |
-| `Salon` | Online Scene + Room Scene | `LobbyUI` (construit l'écran du salon en code) |
-| `Main` | Gameplay Scene | Carte, objet **GameState**, bureaux, bouton rouge, routeur, évents, Canvas avec les panneaux de mission, `BriefingUI` |
+| `Salon` | Online Scene et Room Scene | `LobbyUI` (construit l'écran du salon par code) |
+| `Main` | Gameplay Scene | Carte, objet **GameState**, bureaux, bouton rouge, routeur, évents, Canvas des panneaux de mission, `BriefingUI` |
 
 ### NetworkManager (`GhostAdminNetworkManager`)
 
@@ -97,65 +86,59 @@ Scripts obsolètes à supprimer s'ils traînent dans le projet : `DraggableFile`
 | Objet | Composants |
 |---|---|
 | Prefab `RoomPlayer` | `NetworkIdentity`, `GhostAdminRoomPlayer` |
-| Prefab `player1` | `NetworkIdentity`, `NetworkTransform`, `Rigidbody2D`, `SpriteRenderer`, `Animator`, `PlayerInput`, `Player`, `PlayerRole`, `PlayerQuests`, `PlayerIdentity`, `PlayerInteraction` (`CharacterSkin` et `VentAnimation` sont ajoutés en code) |
+| Prefab `player1` | `NetworkIdentity`, `NetworkTransform`, `Rigidbody2D`, `SpriteRenderer`, `Animator`, `PlayerInput`, `Player`, `PlayerRole`, `PlayerQuests`, `PlayerIdentity`, `PlayerInteraction` (`CharacterSkin` et `VentAnimation` sont ajoutés par code) |
 | Objet de scène `GameState` (dans `Main`) | `NetworkIdentity`, `MatchFlow`, `QuestProgress` |
 
 ### Objets de la carte (scène `Main`)
 
-| Objet | Script | À régler |
+| Objet | Script | Paramètres |
 |---|---|---|
-| Chaque bureau à quête | `Interactable` | *Quest Panel*, *Sabotage Panel*, *Quest Title* (*Quest Id* = 0 : automatique) |
-| Bouton rouge | `MeetingButton` | rien d'obligatoire |
-| Routeur | `Routeur` | rien d'obligatoire |
-| Chaque évent | `Vent` | rien : les voisins sont trouvés seuls |
-| Optionnel : `MinimapBounds` | `BoxCollider2D` | fixe la zone de la carte (minimap, vue de l'hôte) |
+| Bureau à quête | `Interactable` | *Quest Panel*, *Sabotage Panel*, *Quest Title* (*Quest Id* = 0 : attribution automatique) |
+| Bouton rouge | `MeetingButton` | Aucun paramètre obligatoire |
+| Routeur | `Routeur` | Aucun paramètre obligatoire |
+| Évent | `Vent` | Aucun : les évents voisins sont détectés automatiquement |
+| `MinimapBounds` (optionnel) | `BoxCollider2D` | Définit la zone de la carte (minimap, vue de l'hôte) |
 
-### Panneaux de mission (Canvas de `Main`, **désactivés au départ**)
+### Panneaux de mission (Canvas de `Main`, désactivés au départ)
 
-| Panneau | Script | Mode sabotage |
+| Panneau | Script | Version sabotage |
 |---|---|---|
 | `PanelMissionFichier` | `MissionCorbeille` (+ `MissionBridge`) | `PanelMissionFichierSabotage` : `SabotageCorbeille` (+ `SabotageBridge`) |
-| `PanelMissionRobot` | `MissionRobot` | même script, case *Mode Sabotage* cochée |
-| `PanelMissionCables` | `MissionCables` | même script, case *Mode Sabotage* cochée |
-| `PanelMissionMotDePasse` | `MissionMotDePasse` | même script, case *Mode Sabotage* cochée |
+| `PanelMissionRobot` | `MissionRobot` | Même script, option *Mode Sabotage* cochée |
+| `PanelMissionCables` | `MissionCables` | Même script, option *Mode Sabotage* cochée |
+| `PanelMissionMotDePasse` | `MissionMotDePasse` | Même script, option *Mode Sabotage* cochée |
 
-`BoutonFermerMission` se pose sur la croix d'un panneau (ou sur le panneau si la croix fait partie de l'image).
+`BoutonFermerMission` se place sur la croix de fermeture d'un panneau (ou sur le panneau lui-même si la croix fait partie de l'image).
 
 ## 5. Architecture réseau
 
 ```
                  ┌──────────────────────────────────────────┐
-                 │ PC HÔTE  (StartHost, sans personnage)    │
-                 │  Serveur : décide de tout                │
+                 │ POSTE HÔTE  (StartHost, sans personnage) │
+                 │  Serveur : autorité sur la partie        │
                  │   GhostAdminNetworkManager, MatchFlow,   │
                  │   QuestProgress                          │
                  │  Client spectateur : ServeurUI           │
                  └──────────────────┬───────────────────────┘
          Command (actions) ↑        │        ↓ SyncVar / Rpc (état, décisions)
           ┌──────────────┬──────────┴───┬──────────────┐
-      PC joueur 1    PC joueur 2    PC joueur 3    PC joueur 4
+     Poste joueur 1  Poste joueur 2  Poste joueur 3  Poste joueur 4
 ```
 
-- **Le serveur décide, les clients affichent.** Un client ne change jamais l'état de la partie : il envoie une
-  `[Command]`, le serveur vérifie (rôle, phase, recharge) puis met à jour une `SyncVar` ou appelle un `Rpc`.
-- **Le rôle n'est jamais une `SyncVar`.** Le serveur le connaît (`PlayerRole.ServerRole`) et l'envoie au seul
-  propriétaire par `TargetRpc` (`MyRole`). Les quêtes d'un joueur ne sont connues que de lui ; `QuestProgress`
-  ne publie que des totaux et la liste des bureaux déjà faits.
-- **Les heures sont en `NetworkTime.time`.** `MatchFlow` publie les heures de fin (`finPartie`, `finVote`,
-  `finDDoS`…), chaque client calcule le temps restant.
-- **Hôte spectateur.** `MainMenuUI.OnHost()` met `autoCreatePlayer = false` puis `StartHost()` : l'hôte reçoit tout
-  (hooks de `SyncVar`, animations, `ClientRpc`) sans avoir de personnage. `maxConnections` = joueurs + 1 (la
-  connexion locale de l'hôte compte). Option *Hôte Joue Aussi* sur `MainMenuUI` pour revenir à l'ancien mode.
-- **Rejoindre en cours de partie** : impossible (`NetworkRoomManager` refuse hors du salon).
+- **Autorité serveur.** Un client ne modifie jamais directement l'état de la partie : il envoie une `[Command]`, le serveur la vérifie (rôle, phase, temps de recharge), puis met à jour une `SyncVar` ou appelle un `Rpc`.
+- **Confidentialité des rôles.** Le rôle n'est jamais une `SyncVar`. Seul le serveur le connaît (`PlayerRole.ServerRole`) et il l'envoie uniquement au joueur concerné par `TargetRpc` (`MyRole`). Les quêtes d'un joueur ne sont connues que de lui ; `QuestProgress` ne publie que des totaux et la liste des bureaux déjà réalisés.
+- **Synchronisation du temps.** Les heures sont exprimées en `NetworkTime.time`. `MatchFlow` publie les heures de fin (`finPartie`, `finVote`, `finDDoS`…) et chaque client calcule le temps restant.
+- **Hôte spectateur.** `MainMenuUI.OnHost()` définit `autoCreatePlayer = false`, puis appelle `StartHost()` : l'hôte reçoit l'ensemble des informations (hooks de `SyncVar`, animations, `ClientRpc`) sans disposer de personnage. `maxConnections` vaut le nombre de joueurs + 1, car la connexion locale de l'hôte est comptée. L'option *Hôte Joue Aussi* de `MainMenuUI` rétablit le mode où l'hôte participe à la partie.
+- **Connexion en cours de partie** : impossible, `NetworkRoomManager` refuse toute connexion en dehors du salon.
 
-| Outil | Sens | Exemples |
+| Mécanisme | Sens | Exemples |
 |---|---|---|
-| `[SyncVar]` | serveur → tous | `MatchFlow.phase`, `PlayerIdentity.nom/elimine/dansEvent`, `QuestProgress.done/total` |
-| `[Command]` | client → serveur | `PlayerQuests.CmdCompleteQuest`, `CmdSabotage`, vote, évent, couleur du salon |
-| `[TargetRpc]` | serveur → un client | rôle, liste de quêtes, résultat d'un sabotage |
-| `[ClientRpc]` | serveur → tous | `MatchFlow.RpcReseauRetabli`, `RpcQuetesPerdues` |
+| `[SyncVar]` | Serveur → tous | `MatchFlow.phase`, `PlayerIdentity.nom/elimine/dansEvent`, `QuestProgress.done/total` |
+| `[Command]` | Client → serveur | `PlayerQuests.CmdCompleteQuest`, `CmdSabotage`, vote, évent, couleur du salon |
+| `[TargetRpc]` | Serveur → un client | Rôle, liste des quêtes, résultat d'un sabotage |
+| `[ClientRpc]` | Serveur → tous | `MatchFlow.RpcReseauRetabli`, `RpcQuetesPerdues` |
 
-## 6. Déroulement d'une partie dans le code
+## 6. Déroulement d'une partie
 
 ```
 Salon ──(tous PRÊT)──▶ Briefing 40 s ──▶ Partie 3:00 ──▶ Vote final ──▶ Résultat 12 s ──▶ Salon
@@ -164,109 +147,104 @@ Salon ──(tous PRÊT)──▶ Briefing 40 s ──▶ Partie 3:00 ──▶ 
                                     Réunion d'urgence (vote)
 ```
 
-1. Tous PRÊT → `GhostAdminNetworkManager.OnRoomServerPlayersReady()` charge `Main`.
-   `OnRoomServerSceneLoadedForPlayer()` copie pseudo, numéro et couleur vers `PlayerIdentity.ServerInit()`.
-2. Chaque client signale qu'il a chargé (`PlayerRole.CmdLoaded` → `ServerPlayerLoaded`). Quand tous sont là,
-   `TryAssignRoles()` tire 1 pirate, envoie les rôles (`TargetRpc` → briefing), `AssignQuests()` donne
-   3 quêtes à chaque informaticien.
-3. Après le briefing, `PlayerRole.matchStarted = true` et `MatchFlow` passe en phase `Partie`.
-4. Pendant la partie, le serveur valide quêtes, sabotages (`ServerTrySabotage`), réunions et DDoS.
-5. À 0:00 ou quand la barre est pleine : vote final, résultat (pirate révélé), `ServerRetourSalon`.
+1. Lorsque tous les joueurs sont prêts, `GhostAdminNetworkManager.OnRoomServerPlayersReady()` charge la scène `Main`. `OnRoomServerSceneLoadedForPlayer()` transmet le pseudo, le numéro et la couleur à `PlayerIdentity.ServerInit()`.
+2. Chaque client signale la fin du chargement (`PlayerRole.CmdLoaded` → `ServerPlayerLoaded`). Lorsque tous sont prêts, `TryAssignRoles()` désigne un pirate, envoie les rôles (`TargetRpc`, qui ouvre le briefing), puis `AssignQuests()` attribue 3 quêtes à chaque informaticien.
+3. À la fin du briefing, `PlayerRole.matchStarted` passe à `true` et `MatchFlow` entre dans la phase `Partie`.
+4. Pendant la partie, le serveur valide les quêtes, les sabotages (`ServerTrySabotage`), les réunions et les attaques DDoS.
+5. À 0:00, ou lorsque la barre des quêtes est pleine : vote final, affichage du résultat (révélation du pirate), puis retour au salon (`ServerRetourSalon`).
 
-**Victoire** — informaticiens : barre pleine ou pirate éjecté. Pirate : chrono à 0:00, 2 innocents éjectés, ou un
-seul informaticien restant face à lui.
+**Conditions de victoire.** Informaticiens : barre des quêtes pleine ou pirate éjecté. Pirate : chrono à 0:00, deux innocents éjectés, ou un seul informaticien restant face à lui.
 
-**DDoS** (pirate, touche F) : 45 s sans quêtes ni réunion. Un informaticien redémarre le routeur (`Routeur` /
-`HackReseauUI` → `PanneauRouteur` → `MatchFlow`). Pas réparé : `ServerReinitialiserQuetes()` remet tout à zéro.
+**Attaque DDoS** (pirate, touche F) : pendant 45 s, les quêtes et les réunions sont bloquées. Un informaticien doit redémarrer le routeur (`Routeur` / `HackReseauUI` → `PanneauRouteur` → `MatchFlow`). Sans réparation, `ServerReinitialiserQuetes()` remet toutes les quêtes à zéro.
 
-## 7. Les scripts
+## 7. Scripts
 
-« Code » = créé automatiquement par un autre script : rien à poser dans la scène.
+Légende de la colonne « Emplacement » : « Code » signifie que le composant est créé automatiquement par un autre script et n'a pas à être placé dans une scène ; « Statique » désigne une classe utilitaire.
 
-### 1_Reseau_Salon
+### Réseau et salon
 
-| Script | Où | Rôle |
+| Script | Emplacement | Rôle |
 |---|---|---|
-| `GhostAdminNetworkManager` | Scène `MainMenu` | Lance la partie, tire le pirate, distribue et valide les quêtes, sabotages, recompte la barre |
-| `GhostAdminRoomPlayer` | Prefab `RoomPlayer` | Pseudo, couleur, PRÊT dans le salon |
-| `MainMenuUI` | Scène `MainMenu` | *Créer un salon* (hôte spectateur) / *Rejoindre* (IP) |
-| `LobbyUI` | Scène `Salon` | Crée l'écran du salon (rien sur le PC hôte) |
-| `LobbyScreenUI` | Code | Écran du salon : cartes, couleurs, PRÊT, QUITTER, fond animé |
-| `LobbyPlayersUI`, `CharacterSelectUI` | Code | Ancienne interface du salon (*Nouveau Salon* décoché) |
-| `ServeurUI` | Code | Écran de l'hôte : IP, joueurs, état, vue spectateur (Tab, flèches, Espace), arrêt du serveur |
+| `GhostAdminNetworkManager` | Scène `MainMenu` | Lance la partie, désigne le pirate, distribue et valide les quêtes et les sabotages, met à jour la barre |
+| `GhostAdminRoomPlayer` | Prefab `RoomPlayer` | Pseudo, couleur et état PRÊT dans le salon |
+| `MainMenuUI` | Scène `MainMenu` | *Créer un salon* (hôte spectateur) et *Rejoindre* (adresse IP) |
+| `LobbyUI` | Scène `Salon` | Création de l'écran du salon (inactif sur le poste hôte) |
+| `LobbyScreenUI` | Code | Écran du salon : cartes des joueurs, couleurs, PRÊT, QUITTER, fond animé |
+| `LobbyPlayersUI`, `CharacterSelectUI` | Code | Ancienne interface du salon (option *Nouveau Salon* décochée) |
+| `ServeurUI` | Code | Écran du poste hôte : adresse IP, joueurs, état, vue spectateur (Tab, flèches, Espace), arrêt du serveur |
 
-### 2_Joueur
+### Joueur
 
-| Script | Où | Rôle |
+| Script | Emplacement | Rôle |
 |---|---|---|
 | `Player` | Prefab `player1` | Déplacement, animation de marche synchronisée, caméra |
-| `PlayerRole` | Prefab | Rôle secret (serveur + propriétaire), début de partie |
-| `PlayerIdentity` | Prefab | Pseudo, couleur, éjecté (fantôme), dans un évent, nom au-dessus de la tête, vote |
-| `PlayerQuests` | Prefab | Quêtes du joueur, validation et sabotage côté serveur |
-| `PlayerInteraction` | Prefab | Objet à portée + touche E : mission, sabotage, bouton rouge, évents |
-| `CharacterSkin` | Code | Applique la planche de couleur sur l'animation |
-| `VentAnimation` | Code | Animation d'entrée / sortie d'évent |
+| `PlayerRole` | Prefab `player1` | Rôle secret (serveur et propriétaire), début de partie |
+| `PlayerIdentity` | Prefab `player1` | Pseudo, couleur, état éjecté (fantôme), présence dans un évent, nom affiché, vote |
+| `PlayerQuests` | Prefab `player1` | Quêtes du joueur, validation et sabotage côté serveur |
+| `PlayerInteraction` | Prefab `player1` | Détection des objets à portée et touche E : mission, sabotage, bouton rouge, évents |
+| `CharacterSkin` | Code | Application de la planche de couleur sur l'animation |
+| `VentAnimation` | Code | Animation d'entrée et de sortie d'évent |
 | `ChampDeVision` | Code | Obscurité autour du joueur et derrière les murs |
-| `Skins` | Statique | Liste des 12 couleurs et des planches |
+| `Skins` | Statique | Liste des 12 couleurs et des planches associées |
 
-### 3_Partie
+### Partie
 
-| Script | Où | Rôle |
+| Script | Emplacement | Rôle |
 |---|---|---|
-| `MatchFlow` | GameState (`Main`) | Phases, chrono, votes, réunions, DDoS, victoire, tous les réglages de durée |
-| `QuestProgress` | GameState (`Main`) | Barre commune, bureaux faits, graine de mélange des mini-jeux |
+| `MatchFlow` | GameState (`Main`) | Phases, chrono, votes, réunions, DDoS, victoire et réglages de durée |
+| `QuestProgress` | GameState (`Main`) | Barre commune, bureaux réalisés, graine de répartition des mini-jeux |
 | `MatchHUD` | Code | Chrono, écran de vote, écran de résultat |
-| `BriefingUI` | Scène `Main` | Ouvre le briefing ; textes par rôle dans l'inspecteur |
-| `BriefingEcran` | Code | L'écran de briefing |
+| `BriefingUI` | Scène `Main` | Ouverture du briefing ; textes de chaque rôle réglables dans l'inspecteur |
+| `BriefingEcran` | Code | Écran de briefing |
 
-### 4_Carte
+### Carte
 
-| Script | Où | Rôle |
+| Script | Emplacement | Rôle |
 |---|---|---|
-| `Interactable` | Chaque bureau | Une quête : numéro, panneaux, contour, « E » |
+| `Interactable` | Chaque bureau | Une quête : numéro, panneaux, contour, indicateur « E » |
 | `MeetingButton` | Bouton rouge | Réunion d'urgence |
-| `Routeur` | Routeur | Contour et « E » pendant un DDoS, hitbox |
+| `Routeur` | Routeur | Contour et indicateur « E » pendant une attaque DDoS |
 | `Vent` | Chaque évent | Déplacement du pirate d'évent en évent |
-| `ObjetDeCarte` | Statique | Zone d'approche, « E » en pixels, contour |
+| `ObjetDeCarte` | Statique | Zone d'approche, indicateur « E », contour |
 
-### 5_Quetes_MiniJeux
+### Quêtes et mini-jeux
 
-| Script | Où | Rôle |
+| Script | Emplacement | Rôle |
 |---|---|---|
-| `QuestSession` | Statique | Ouvre / ferme un panneau chez le joueur local, le fige |
+| `QuestSession` | Statique | Ouverture et fermeture d'un panneau chez le joueur local, blocage des déplacements |
 | `MissionBridge` | Panneau de mission | `Reussite()` valide la quête auprès du serveur |
-| `SabotageBridge` | Panneau de sabotage | `Reussite()` / `Valider()` envoie le sabotage |
-| `BoutonFermerMission` | Croix d'un panneau | Referme sans valider |
-| `MissionCorbeille` | `PanelMissionFichier` | 8 fichiers dont 4 dangereux ; contient la classe `FenetreDemo` |
-| `FichierGlissable`, `CorbeilleZone` | Code | Fichier glissable, corbeille qui reçoit |
-| `SabotageCorbeille` | `PanelMissionFichierSabotage` | Un clic : 3 virus ressortent |
-| `MissionRobot` | `PanelMissionRobot` | Programmer le robot (+ mode sabotage) |
-| `MissionCables` | `PanelMissionCables` | Brancher 4 câbles (+ mode sabotage) |
-| `MissionMotDePasse` | `PanelMissionMotDePasse` | Mot de passe fort (+ mode sabotage) |
-| `PanneauRouteur` | Code | Console du routeur : éteindre, attendre, rallumer |
+| `SabotageBridge` | Panneau de sabotage | `Reussite()` / `Valider()` transmet le sabotage au serveur |
+| `BoutonFermerMission` | Croix d'un panneau | Fermeture sans validation |
+| `MissionCorbeille` | `PanelMissionFichier` | Tri de 8 fichiers dont 4 dangereux ; contient la classe `FenetreDemo` |
+| `FichierGlissable`, `CorbeilleZone` | Code | Fichier déplaçable et zone de dépôt de la corbeille |
+| `SabotageCorbeille` | `PanelMissionFichierSabotage` | Sabotage en un clic : 3 virus ressortent de la corbeille |
+| `MissionRobot` | `PanelMissionRobot` | Programmation d'un robot (avec mode sabotage) |
+| `MissionCables` | `PanelMissionCables` | Branchement de 4 câbles (avec mode sabotage) |
+| `MissionMotDePasse` | `PanelMissionMotDePasse` | Création d'un mot de passe fort (avec mode sabotage) |
+| `PanneauRouteur` | Code | Console du routeur : extinction, attente, redémarrage |
 
-### 6_HUD_Aide_Sons
+### Interface, aide et sons
 
-| Script | Où | Rôle |
+| Script | Emplacement | Rôle |
 |---|---|---|
 | `QuestArrows` | Code | Contours et repères hors écran (quêtes, sabotages, routeur) |
 | `QuestBar` | Code | Barre des quêtes commune |
-| `Minimap` | Code | Minimap, grande carte avec TAB |
-| `HackReseauUI` | Code | Bouton / touche F du pirate, bandeau « RÉSEAU SATURÉ », E au routeur |
+| `Minimap` | Code | Minimap et carte agrandie (touche TAB) |
+| `HackReseauUI` | Code | Bouton et touche F du pirate, bandeau « RÉSEAU SATURÉ », interaction avec le routeur |
 | `GuideAide` | Code | Guide des mini-jeux (touche H). API : `GuideAide.Dire(titre, texte)`, `GuideAide.Taire()` |
-| `AideQuete` | Panneau (optionnel) | Texte du guide propre à ce panneau |
-| `Sons` | Code | Bruitages et musique. API : `Sons.Jouer("nom")` |
+| `AideQuete` | Panneau (optionnel) | Texte du guide propre à un panneau |
+| `Sons` | Code | Effets sonores et musique. API : `Sons.Jouer("nom")` |
 
 ## 8. Réglages principaux
 
-Tout se règle dans l'inspecteur. Valeurs par défaut :
+Les réglages se font dans l'inspecteur. Valeurs par défaut :
 
-| Où | Champ | Défaut |
+| Composant | Champ | Valeur par défaut |
 |---|---|---|
 | `GhostAdminNetworkManager` | Durée Briefing / Quests Per Player / Recharge Sabotage | 40 s / 3 / 0 s |
 | | Éviter Répétition / Fantômes Font Leurs Quêtes | oui / oui |
 | `MatchFlow` | Durée Partie / Réflexion / Vote / Résultat / Résultat Réunion | 180 / 15 / 45 / 12 / 6 s |
-| | Quêtes Terminées | Vote final puis informaticiens |
+| | Quêtes Terminées | Vote final puis victoire des informaticiens |
 | | Innocents Éjectés Pour Victoire Pirate / Informaticiens Restants | 2 / 1 |
 | | Réunions Par Joueur / Cooldown | 1 / 20 s |
 | | DDoS : Durée / Recharge / Premier / Réparation | 45 / 20 / 20 / 3 s |
@@ -277,39 +255,36 @@ Tout se règle dans l'inspecteur. Valeurs par défaut :
 | `Player` | Speed | 3 |
 | `ChampDeVision` (constantes) | RayonVision / RayonVisionPirate | 7 / 9 |
 
-Les touches : `PlayerInteraction.toucheInteraction` (E), `HackReseauUI.ToucheHack` (F), `Minimap.ToucheAgrandir` (TAB),
-`GuideAide.ToucheMasquer` (H). Déplacement : W A S D ou flèches (Input Actions du `PlayerInput`).
+**Touches** : `PlayerInteraction.toucheInteraction` (E), `HackReseauUI.ToucheHack` (F), `Minimap.ToucheAgrandir` (TAB), `GuideAide.ToucheMasquer` (H). Déplacement : W A S D ou flèches (Input Actions du `PlayerInput`).
 
 ## 9. Ressources
 
-| Dossier | Contenu | Si absent |
+| Dossier | Contenu | En cas d'absence |
 |---|---|---|
-| `Assets/Resources/Personnages/` | `character_20x20_<couleur>.png` (Filter Mode = Point, Compression = None) | la couleur est ignorée |
-| `Assets/Resources/Sons/` | les 23 `.wav` du pack `GhostAdmin_Sons.zip` (`musique`, `pas`, `ouvrir`, `fermer`, `blip`, `erreur`, `quete_ok`, `quete_perdue`, `sabotage`, `branche`, `coffre`, `hack`, `alarme_ddos`, `reseau_ok`, `event`, `bouton_rouge`, `vote_debut`, `vote_clic`, `tic`, `ejection`, `revelation`, `victoire`, `defaite`) | le son est ignoré |
+| `Assets/Resources/Personnages/` | Planches `character_20x20_<couleur>.png` (Filter Mode = Point, Compression = None) | La couleur est ignorée |
+| `Assets/Resources/Sons/` | 23 fichiers `.wav` : `musique`, `pas`, `ouvrir`, `fermer`, `blip`, `erreur`, `quete_ok`, `quete_perdue`, `sabotage`, `branche`, `coffre`, `hack`, `alarme_ddos`, `reseau_ok`, `event`, `bouton_rouge`, `vote_debut`, `vote_clic`, `tic`, `ejection`, `revelation`, `victoire`, `defaite` | Le son est ignoré |
 
 ## 10. Étendre le jeu
 
-**Un bureau de plus** : sprite dans `Main` + `Interactable` (Quest Id = 0). Panneaux vides = ceux du premier bureau.
+**Ajouter un bureau à quête** : placer le sprite dans la scène `Main` et lui ajouter un composant `Interactable` (*Quest Id* = 0). Si les panneaux restent vides, ceux du premier bureau configuré sont utilisés.
 
-**Un nouveau mini-jeu** :
+**Ajouter un mini-jeu** :
 
-1. Un `Panel` désactivé dans le Canvas de `Main` ; construis le jeu dans `OnEnable()` (modèle : `MissionCables`).
-2. Réussite : `MissionBridge.Reussite()`. Abandon : `MissionBridge.Abandon()` (Échap le fait déjà).
-3. Version pirate (case *Mode Sabotage* ou second panneau) : `SabotageBridge.Reussite()`.
-4. `MissionBridge` / `SabotageBridge` sur les panneaux (ou ajoutés par ton script, voir `MissionCables`).
-5. Branche les panneaux sur des `Interactable`. Texte du guide : `GuideAide` ou un `AideQuete` sur le panneau.
+1. Créer un `Panel` désactivé dans le Canvas de `Main` et construire le mini-jeu dans `OnEnable()` (modèle : `MissionCables`).
+2. En cas de réussite, appeler `MissionBridge.Reussite()` ; pour abandonner, `MissionBridge.Abandon()` (la touche Échap le fait déjà).
+3. Pour la version pirate (option *Mode Sabotage* ou second panneau), appeler `SabotageBridge.Reussite()`.
+4. Ajouter `MissionBridge` et `SabotageBridge` sur les panneaux, ou les ajouter par code (voir `MissionCables`).
+5. Relier les panneaux à des `Interactable`. Pour le texte du guide, compléter `GuideAide` ou ajouter un `AideQuete` sur le panneau.
 
-**Une action réseau** : `[Command]` sur un composant du joueur → vérification serveur → `SyncVar` ou `Rpc`.
+**Ajouter une action réseau** : `[Command]` sur un composant du joueur → vérification côté serveur → mise à jour d'une `SyncVar` ou appel d'un `Rpc`.
 
-**Une couleur** : PNG dans `Resources/Personnages/` + une entrée dans `Skins.Liste`.
+**Ajouter une couleur de personnage** : placer la planche PNG dans `Resources/Personnages/` et ajouter une entrée dans `Skins.Liste`.
 
-## 11. Pièges et limites connues
+## 11. Points d'attention et limites connues
 
-- **Valeurs sérialisées** : changer une valeur par défaut dans le code ne change pas un composant déjà posé dans
-  une scène ou un prefab. Change-la dans l'inspecteur, fais *Reset*, ou renomme le champ.
-- **Interfaces construites en code** : la plupart des écrans n'existent pas dans les scènes. Cherche la méthode
-  `Ensure()` ou `Construire()` du script.
-- **Réseau local uniquement**, pas de reconnexion en cours de partie, au moins 2 joueurs pour avoir un pirate.
-- **Pare-feu** : au premier lancement, Windows demande d'autoriser le jeu sur l'hôte. Il faut cliquer *Autoriser*.
-- **L'écran de l'hôte montre toute la partie** : à cacher des joueurs.
-- Si tu changes une durée ou une touche, mets aussi à jour le briefing (`BriefingUI`), l'affiche et la vidéo.
+- **Valeurs sérialisées** : modifier une valeur par défaut dans le code ne modifie pas un composant déjà placé dans une scène ou un prefab. Il faut changer la valeur dans l'inspecteur, utiliser *Reset* sur le composant, ou renommer le champ.
+- **Interfaces construites par code** : la plupart des écrans n'existent pas dans les scènes. Leur construction se trouve dans les méthodes `Ensure()` ou `Construire()` des scripts concernés.
+- **Réseau local uniquement** : pas de reconnexion en cours de partie ; deux joueurs au minimum pour désigner un pirate.
+- **Pare-feu** : au premier lancement, Windows demande d'autoriser le jeu sur le poste hôte (réseaux privés).
+- **Écran de l'hôte** : il affiche l'ensemble de la partie et ne doit pas être visible des joueurs.
+- **Cohérence des supports** : toute modification d'une durée ou d'une touche doit être reportée dans le briefing (`BriefingUI`), l'affiche et la vidéo de présentation.
