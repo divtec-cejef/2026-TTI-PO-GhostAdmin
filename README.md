@@ -5,7 +5,7 @@ Jeu 2D en pixel art, en réseau local, dans l'esprit d'Among Us. Quatre joueurs 
 | | |
 |---|---|
 | **Projet** | CEJEF, Division technique, 2026 |
-| **Développeurs** | Meïsson, Kabron, Brazil |
+| **Développeurs** | Meïssan, Lucas, Basile |
 | **Personnages** | Planches « Nuclear Leak » de Dani Maccari |
 | **Documentation** | [Wiki du projet](https://github.com/divtec-cejef/2026-TTI-PO-GhostAdmin/wiki) |
 
