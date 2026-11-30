@@ -6,7 +6,7 @@ sabote et peut lancer une attaque DDoS. Les joueurs votent pour éjecter un susp
 Une partie dure environ 5 minutes : briefing 40 s, 3 minutes de jeu, votes, résultat.
 
 - **Projet** : CEJEF, Division technique, 2026
-- **Développeurs** : Meïsson, Kabron, Brazil
+- **Développeurs** : Meïssan, Lucas, Basile
 - **Personnages** : planches « Nuclear Leak » de Dani Maccari
 - **Documentation complète** : « Ghost Admin – Documentation technique » (doc partagé), à lire en complément de ce fichier
 
